@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.env
+*.egg-info/
+decisions.jsonl
+
+# Local working notes for the AI agent; not part of the project
+AGENTS.md
+IMPLEMENTATION_PLAN.md

@@ -1,0 +1,50 @@
+# llama-swap config for the remote PC (https://github.com/mostlygeek/llama-swap).
+# Keys checked against docs/config.example.yaml on main; the harness points both tiers at this
+# server (config.yaml models.*.base_url = http://<PC_ADDRESS>:8080/v1).
+#
+# Assumptions: llama.cpp `llama-server` is on PATH. The 16 GB AMD GPU uses a ROCm/HIP build
+# (device pick via HIP_VISIBLE_DEVICES, documented in llama.cpp docs/build.md). If you build the
+# Vulkan backend instead, the selector is reportedly GGML_VK_VISIBLE_DEVICES (UNVERIFIED), or
+# use llama-server's `--device` flag (see `llama-server --list-devices`).
+# Device indices below are placeholders; check them on the PC.
+
+healthCheckTimeout: 300 # seconds to wait for a model to load; llama-swap enforces a 15 s minimum
+
+models:
+  "qwen3.5-9b": # small tier, AMD 16 GB
+    # ttl = idle seconds before unload (0 = never). Small is cheap to reload, but is hit most.
+    ttl: 900
+    env:
+      - "HIP_VISIBLE_DEVICES=0"
+    cmd: |
+      llama-server --jinja -c 32768 --port ${PORT}
+      --model /models/<Qwen3.5-9B-Q8_0>.gguf
+      --cache-type-k q8_0 --cache-type-v q8_0
+      -ngl 99
+      # Unverified suggestion: disable thinking for the fast tier
+      # --chat-template-kwargs '{"enable_thinking":false}'
+
+  "qwen3.8-27b": # large tier, NVIDIA 24 GB, UD-Q4_K_XL from unsloth/Qwen3.8-27B-GGUF
+    ttl: 300 # shorter: it holds the bigger GPU and is used less
+    env:
+      - "CUDA_VISIBLE_DEVICES=0"
+    cmd: |
+      llama-server --jinja -c 32768 --port ${PORT}
+      --model /models/<Qwen3.8-27B-UD-Q4_K_XL>.gguf
+      --cache-type-k q8_0 --cache-type-v q8_0
+      -ngl 99
+
+# Different GPUs, so both may be loaded at once: non-exclusive group with swap disabled.
+# Per the current docs, groups live under routing.router.settings (older releases used a
+# top-level `groups:`; use that form if your llama-swap version rejects this one).
+routing:
+  router:
+    use: group
+    settings:
+      groups:
+        tiers:
+          swap: false
+          exclusive: false
+          members:
+            - "qwen3.5-9b"
+            - "qwen3.8-27b"

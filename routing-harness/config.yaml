@@ -1,0 +1,32 @@
+# Both tiers can share one llama-swap URL (the `id` selects which model
+# llama-swap starts). While models are served by separate llama-server
+# processes instead, give each tier its own port, as below.
+models:
+  small:
+    id: "granite"
+    base_url: "http://localhost:8080/v1"
+    label: "Fast (Granite 4.2 3B)"
+    api_key_env: null  # set to an env var name if the upstream requires a key
+  large:
+    id: "qwen"
+    base_url: "http://localhost:8081/v1"
+    label: "Reasoning (Qwen3.8 27B)"
+    api_key_env: null
+
+routing:
+  low_confidence_action: "large"
+  low_confidence_threshold: 0.6
+  annotate: true
+
+server:
+  # env var holding the bearer token; must match apiKey in librechat.yaml
+  api_key_env: null
+
+logging:
+  decisions_path: "decisions.jsonl"
+
+classifier:
+  # change to "gliclass" once its optional deps are installed
+  backend: "heuristic"
+  heuristic:
+    max_tokens_for_small: 40
