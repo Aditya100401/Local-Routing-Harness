@@ -26,7 +26,13 @@ logging:
   decisions_path: "decisions.jsonl"
 
 classifier:
-  # change to "gliclass" once its optional deps are installed
-  backend: "heuristic"
+  # "gliclass" needs the optional deps: `uv sync --extra gliclass`.
+  # "heuristic" is the keyword-based placeholder (no optional deps).
+  backend: "gliclass"
+  gliclass:
+    model_id: "knowledgator/gliclass-v4-edge"
+    # "cpu" keeps the GPUs free for the LLMs; ~11 ms per decision on CPU.
+    # Use "cuda" or "hip" only if a GPU has spare VRAM.
+    device: "cpu"
   heuristic:
     max_tokens_for_small: 40
